@@ -15,8 +15,8 @@ const allowedOrigins = [
   "http://localhost:3000",
   "http://localhost:3001",
   "http://localhost:3007",
-  process.env.FRONTEND_USER_URL,
-  process.env.FRONTEND_ADMIN_URL,
+  process.env.FRONTEND_USER_ADMIN_URL,
+  
 ].filter(Boolean);
 
 app.use(cors({ origin: allowedOrigins, credentials: true }));
