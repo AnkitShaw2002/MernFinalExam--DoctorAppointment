@@ -1,7 +1,9 @@
 import axios from "axios";
 
 export const BaseURL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
+  process.env.NEXT_PUBLIC_API_URL
+    ? `${process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "")}/api`
+    : "http://localhost:5000/api"
 ).replace(/\/$/, "");
 
 const AxiosInstance = axios.create({
