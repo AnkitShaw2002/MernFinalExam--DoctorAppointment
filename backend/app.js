@@ -11,13 +11,22 @@ const errorHandler = require("./app/middleware/errorHandelere.middleware");
 
 const app = express();
 const server = http.createServer(app);
+const configuredFrontendOrigins = (process.env.FRONTEND_USER_ADMIN_URL || "")
+  .split(",")
+  .map((value) => {
+    try {
+      return new URL(value.trim()).origin;
+    } catch {
+      return "";
+    }
+  })
+  .filter(Boolean);
 const allowedOrigins = [
   "http://localhost:3000",
   "http://localhost:3001",
   "http://localhost:3007",
-  process.env.FRONTEND_USER_ADMIN_URL,
-  
-].filter(Boolean);
+  ...configuredFrontendOrigins,
+];
 
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());

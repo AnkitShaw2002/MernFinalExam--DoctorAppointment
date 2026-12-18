@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Find a doctor and book a time that works for you.",
 };
 
-const themeScript = `try { const theme = localStorage.getItem('theme'); if (theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); } catch {}`;
+const themeScript = `try { if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark'); } catch {}`;
 
 export default function RootLayout({
   children,

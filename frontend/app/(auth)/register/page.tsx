@@ -45,17 +45,7 @@ function RegisterPage() {
         const response = await dispatch(
           registerThunk({ data: values }),
         ).unwrap();
-        sessionStorage.setItem("medicare-pending-email", values.email);
-        if (response.data.verificationCode) {
-          sessionStorage.setItem(
-            "medicare-development-otp",
-            response.data.verificationCode,
-          );
-          toast.warning(response.message);
-        } else {
-          sessionStorage.removeItem("medicare-development-otp");
-          toast.success(response.message);
-        }
+        toast.success(response.message);
         reset({ name: "", email: "", password: "" });
         router.push("/verify-email");
       } catch (error) {

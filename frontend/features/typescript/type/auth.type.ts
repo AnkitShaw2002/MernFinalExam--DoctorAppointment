@@ -12,8 +12,11 @@ export type RegisterType = {
 };
 
 export type RegisterResult = {
+  id: string;
+  name: string;
+  email: string;
+  isEmailVerified: boolean;
   emailSent: boolean;
-  verificationCode?: string;
 };
 
 export type VerifyEmailType = {

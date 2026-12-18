@@ -12,10 +12,11 @@ import {
   VerifyEmailType,
 } from "@/features/typescript/type/auth.type";
 
-const cookieOptions = {
-  maxAge: 7 * 24 * 60 * 60,
+const roleCookieOptions = {
+  maxAge: 30 * 24 * 60 * 60,
   path: "/",
   sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
 };
 
 export const login = createAsyncThunk<
@@ -27,7 +28,7 @@ export const login = createAsyncThunk<
     const response = (
       await AxiosInstance.post<AuthResponse>(endPoints.auth.login, data)
     ).data;
-    setCookie("role", response.data.role, cookieOptions);
+    setCookie("role", response.data.role, roleCookieOptions);
     return response;
   } catch (error) {
     const err = error as AxiosError<{ message: string }>;
@@ -71,6 +72,26 @@ export const verifyEmail = createAsyncThunk<
     const err = error as AxiosError<{ message: string }>;
     return rejectWithValue(
       err.response?.data?.message || "Email verification failed.",
+    );
+  }
+});
+
+export const resendVerificationCode = createAsyncThunk<
+  AuthResponse<{ emailSent: boolean }>,
+  { email: string },
+  { rejectValue: string }
+>("auth/resend-verification", async ({ email }, { rejectWithValue }) => {
+  try {
+    return (
+      await AxiosInstance.post<AuthResponse<{ emailSent: boolean }>>(
+        endPoints.auth.resendVerification,
+        { email },
+      )
+    ).data;
+  } catch (error) {
+    const err = error as AxiosError<{ message: string }>;
+    return rejectWithValue(
+      err.response?.data?.message || "Could not resend the verification code.",
     );
   }
 });

@@ -16,8 +16,14 @@ const registerService = async ({ name, email, password } = {}) => {
   if (typeof password !== "string" || password.length < 6 || password.length > 15) {
     throw makeError("Password must be between 6 and 15 characters.", httpStatus.BAD_REQUEST);
   }
-  if (await User.exists({ email: normalizedEmail })) {
-    throw makeError("Email is already registered.", httpStatus.CONFLICT);
+  const existingUser = await User.findOne({ email: normalizedEmail });
+  if (existingUser) {
+    if (existingUser.isEmailVerified) {
+      throw makeError("Email is already registered.", httpStatus.CONFLICT);
+    }
+
+    await SendEmail.verifyMail(existingUser);
+    return { user: existingUser, emailSent: true, verificationPending: true };
   }
 
   let user;
@@ -33,10 +39,24 @@ const registerService = async ({ name, email, password } = {}) => {
     throw error;
   }
 
-  SendEmail.verifyMail(user).catch((error) => {
-    console.warn("Verification email delivery failed:", error.message);
-  });
-  return { user };
+  await SendEmail.verifyMail(user);
+  return { user, emailSent: true, verificationPending: false };
+};
+
+const resendVerificationService = async ({ email } = {}) => {
+  const normalizedEmail = normalizeEmail(email);
+  if (!isValidEmail(normalizedEmail)) {
+    throw makeError("A valid email is required.", httpStatus.BAD_REQUEST);
+  }
+
+  const user = await User.findOne({ email: normalizedEmail });
+  if (!user) throw makeError("User not found.", httpStatus.NOT_FOUND);
+  if (user.isEmailVerified) {
+    throw makeError("Email is already verified. You can sign in.", httpStatus.BAD_REQUEST);
+  }
+
+  await SendEmail.verifyMail(user);
+  return { emailSent: true };
 };
 const mailVerifyService = async ({ email, otp } = {}) => {
   const normalizedEmail = normalizeEmail(email);
@@ -52,7 +72,7 @@ const mailVerifyService = async ({ email, otp } = {}) => {
   if (!matchedOtp) throw makeError("Verification code is invalid.", httpStatus.BAD_REQUEST);
   if (matchedOtp.expiresAt.getTime() < Date.now()) {
     await OTP.deleteMany({ userId: user._id });
-    throw makeError("Verification code expired. Register again to receive a new code.", httpStatus.BAD_REQUEST);
+    throw makeError("Verification code expired. Request a new code and try again.", httpStatus.BAD_REQUEST);
   }
 
   user.isEmailVerified = true;
@@ -73,6 +93,11 @@ const loginService = async ({ email, password } = {}) => {
   return { user, accessToken: generateAccessToken(user) };
 };
 
-module.exports = { registerService, loginService, mailVerifyService };
+module.exports = {
+  registerService,
+  resendVerificationService,
+  loginService,
+  mailVerifyService,
+};
 
 

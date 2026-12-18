@@ -1,1 +1,1 @@
-﻿require("./app").startServer();
+require("./app").startServer();

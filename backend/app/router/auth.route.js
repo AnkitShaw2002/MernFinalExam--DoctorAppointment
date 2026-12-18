@@ -21,6 +21,11 @@ router.post(
 );
 
 router.post(
+  "/resend-verification",
+  authController.resendVerification,
+);
+
+router.post(
   "/logout",
   AuthCheck,
   authController.logout,

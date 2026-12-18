@@ -1,5 +1,6 @@
 ﻿const { registerService, loginService, mailVerifyService } = require("../services/auth.service");
 const httpStatus = require("../utils/httpStatusCode");
+const { resendVerificationService } = require("../services/auth.service");
 const { ACCESS_TOKEN_LIFETIME } = require("../utils/generateToken");
 
 const accessCookieOptions = () => ({
@@ -11,16 +12,28 @@ const accessCookieOptions = () => ({
 
 class AuthController {
   async register(req, res) {
-    const { user } = await registerService(req.body);
+    const { user, verificationPending } = await registerService(req.body);
     return res.status(httpStatus.CREATED).json({
       success: true,
-      message: "Account created successfully. Email verification is pending.",
+      message: verificationPending
+        ? "A new verification code was sent to your email."
+        : "Account created successfully. A verification code was sent to your email.",
       data: {
         id: user._id,
         name: user.name,
         email: user.email,
         isEmailVerified: user.isEmailVerified,
+        emailSent: true,
       },
+    });
+  }
+
+  async resendVerification(req, res) {
+    await resendVerificationService(req.body);
+    return res.status(httpStatus.OK).json({
+      success: true,
+      message: "A new verification code was sent to your email.",
+      data: { emailSent: true },
     });
   }
 

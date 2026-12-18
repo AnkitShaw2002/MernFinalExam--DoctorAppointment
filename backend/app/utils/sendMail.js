@@ -1,18 +1,20 @@
 ﻿const transporter = require("../config/mailConfig");
 const OTP = require("../models/otp.model");
 
+const { randomInt } = require("crypto");
+
 class SendEmail {
   static async verifyMail(user) {
-    const otp = Math.floor(1000 + Math.random() * 9000);
+    const otp = String(randomInt(1000, 10000));
     await OTP.deleteMany({ userId: user._id });
-    await OTP.create({
+    const otpRecord = await OTP.create({
       userId: user._id,
-      otp: String(otp),
+      otp,
       expiresAt: new Date(Date.now() + 15 * 60 * 1000),
     });
 
     try {
-      await transporter.sendMail({
+      const result = await transporter.sendMail({
         from: process.env.EMAIL_FROM,
         to: user.email,
         subject: "otp- verify your account",
@@ -151,9 +153,16 @@ class SendEmail {
         </html>
       `,
       });
-      console.log("final");
+      const recipientAccepted = result.accepted?.some(
+        (address) => String(address).toLowerCase() === user.email.toLowerCase(),
+      );
+      if (!recipientAccepted) {
+        throw new Error("The email provider did not accept the verification message.");
+      }
+      console.info("Verification email accepted by SMTP:", result.messageId);
       return { emailSent: true };
     } catch (error) {
+      await OTP.deleteOne({ _id: otpRecord._id });
       throw error;
     }
   }

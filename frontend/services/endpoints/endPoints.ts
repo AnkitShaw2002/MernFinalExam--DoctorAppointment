@@ -3,6 +3,7 @@ export const endPoints = {
     register: "/register",
     login: "/login",
     verifyEmail: "/verify-email",
+    resendVerification: "/resend-verification",
     logout: "/logout",
   },
   doctors: "/doctors",
