@@ -91,6 +91,7 @@ function VerifyEmailPage() {
         </CardHeader>
         <CardContent className="px-0 pb-0">
           <form
+            method="post"
             noValidate
             onSubmit={handleSubmit(onSubmit)}
             className="grid gap-5"

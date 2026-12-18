@@ -12,18 +12,22 @@ const accessCookieOptions = () => ({
 
 class AuthController {
   async register(req, res) {
-    const { user, verificationPending } = await registerService(req.body);
+    const { user, emailSent, verificationPending } = await registerService(req.body);
     return res.status(httpStatus.CREATED).json({
       success: true,
       message: verificationPending
-        ? "A new verification code was sent to your email."
-        : "Account created successfully. A verification code was sent to your email.",
+        ? emailSent
+          ? "A new verification code was sent to your email."
+          : "Account remains saved. The verification email could not be sent; you can request another code later."
+        : emailSent
+          ? "Account created successfully. A verification code was sent to your email."
+          : "Account created successfully, but the verification email could not be sent. You can request another code later.",
       data: {
         id: user._id,
         name: user.name,
         email: user.email,
         isEmailVerified: user.isEmailVerified,
-        emailSent: true,
+        emailSent,
       },
     });
   }

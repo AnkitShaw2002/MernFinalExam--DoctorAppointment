@@ -37,6 +37,12 @@ const authMiddleware = async (req, res, next) => {
         message: "Account not found.",
       });
     }
+    if (!user.isEmailVerified) {
+      return res.status(httpStatus.FORBIDDEN).json({
+        success: false,
+        message: "Verify your email before continuing.",
+      });
+    }
     req.user = {
       _id: user._id,
       id: user._id,

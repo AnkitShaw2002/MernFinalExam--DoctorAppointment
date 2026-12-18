@@ -1,7 +1,14 @@
-﻿const transporter = require("../config/mailConfig");
+﻿const createMailTransport = require("../config/mailConfig");
 const OTP = require("../models/otp.model");
 
 const { randomInt } = require("crypto");
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+})[character]);
 
 class SendEmail {
   static async verifyMail(user) {
@@ -14,6 +21,7 @@ class SendEmail {
     });
 
     try {
+      const transporter = await createMailTransport();
       const result = await transporter.sendMail({
         from: process.env.EMAIL_FROM,
         to: user.email,
@@ -66,7 +74,7 @@ class SendEmail {
                 margin-top: 0;
                 color: #222222;
               ">
-                Hello ${user.name},
+                  Hello ${escapeHtml(user.name)},
               </h2>
 
               <p style="
@@ -169,4 +177,5 @@ class SendEmail {
 }
 
 module.exports = SendEmail;
+
 

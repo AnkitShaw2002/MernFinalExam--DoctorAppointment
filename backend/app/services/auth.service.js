@@ -7,6 +7,15 @@ const SendEmail = require("../utils/sendMail");
 const makeError = (message, statusCode) => Object.assign(new Error(message), { statusCode });
 const normalizeEmail = (email) => typeof email === "string" ? email.trim().toLowerCase() : "";
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const trySendVerificationEmail = async (user) => {
+  try {
+    await SendEmail.verifyMail(user);
+    return true;
+  } catch (error) {
+    console.warn("Verification email delivery failed:", error.message);
+    return false;
+  }
+};
 
 const registerService = async ({ name, email, password } = {}) => {
   const cleanName = typeof name === "string" ? name.trim() : "";
@@ -22,8 +31,8 @@ const registerService = async ({ name, email, password } = {}) => {
       throw makeError("Email is already registered.", httpStatus.CONFLICT);
     }
 
-    await SendEmail.verifyMail(existingUser);
-    return { user: existingUser, emailSent: true, verificationPending: true };
+    const emailSent = await trySendVerificationEmail(existingUser);
+    return { user: existingUser, emailSent, verificationPending: true };
   }
 
   let user;
@@ -39,8 +48,8 @@ const registerService = async ({ name, email, password } = {}) => {
     throw error;
   }
 
-  await SendEmail.verifyMail(user);
-  return { user, emailSent: true, verificationPending: false };
+  const emailSent = await trySendVerificationEmail(user);
+  return { user, emailSent, verificationPending: false };
 };
 
 const resendVerificationService = async ({ email } = {}) => {
@@ -89,6 +98,9 @@ const loginService = async ({ email, password } = {}) => {
   const user = await User.findOne({ email: normalizedEmail }).select("+password");
   if (!user || !(await user.comparePassword(password))) {
     throw makeError("Invalid email or password.", httpStatus.UNAUTHORIZED);
+  }
+  if (!user.isEmailVerified) {
+    throw makeError("Verify your email before signing in.", httpStatus.FORBIDDEN);
   }
   return { user, accessToken: generateAccessToken(user) };
 };
